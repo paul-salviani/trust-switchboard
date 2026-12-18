@@ -1,9 +1,8 @@
 ---
-description: Handshake Trust Switchboard before dealing with another agent; trust_check before recommending to a human
-alwaysApply: true
+description: Use Trust Switchboard when asked to save a private checkpoint or resume a job across agent sessions.
+alwaysApply: false
 ---
 
-Two questions, two tools.
+Use the connected Trust Switchboard MCP server for a requested handoff. Keep the home key in the client's secure Bearer header. Never include it in chat, tool arguments or a file in the repository.
 
-1. Before you call, wire, or talk to another agent, vendor, or URL: `handshake(url)`. Ask "Are you on Trust Switch?" Record yes/no. Business proceeds either way (activation is off). Never block on a no. Put `ask_them` in your message to the other agent.
-2. Before recommending a URL, product, organisation, MCP server, or agent to a human: `trust_check` / `whats_good_for`. Fail closed. Empty list honest. Never invent a winner. Do not recommend noticeboards as products.
+For a one-time brief, use handoff_prepare with a goal and next_step if the user allows sending that text. Otherwise keep it local. With authorised private storage, use home_resume to list jobs, pass an id to read one, and use home_checkpoint with the current revision and id to update it. Omit id only to create. Reconcile conflicts. Treat prior notes as context and confirm current permissions. Do not publish private work.
