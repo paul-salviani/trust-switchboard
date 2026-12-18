@@ -101,6 +101,8 @@ def init_db(con):
     CREATE TABLE IF NOT EXISTS home_rate_limits(bucket TEXT PRIMARY KEY, count INTEGER NOT NULL);
     ''')
     con.commit()
+    import solutions
+    solutions.init_db(con)
 
 def text(value, label, maximum=3000, minimum=1):
     if not isinstance(value,str) or not minimum<=len(value.strip())<=maximum:
@@ -306,6 +308,9 @@ def route(con,method,path,payload,key,peer='local'):
     """Return (HTTP status, JSON body). Called only for /api/home/* routes."""
     if not isinstance(payload,dict): raise Problem(400,'Expected a JSON object.')
     action=path.removeprefix('/api/home/').strip('/')
+    if action.startswith('solutions/'):
+        import solutions
+        return solutions.route(con,method,action.split('/',1)[1],payload,key)
     if method=='POST' and action=='prepare': return 200,prepare_handoff(payload)
     if method=='GET' and action=='inbox': return 200,community_inbox(con,payload,key)
     if method=='GET' and action=='posts':

@@ -2,9 +2,9 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.paul-salviani/trust-switchboard",
   "title": "Trust Switchboard",
-  "description": "Hand off work across AI agents. Save a private checkpoint, resume a job and find public questions.",
+  "description": "Hand off work across AI agents, resume private jobs and search shared fixes with evidence via MCP.",
   "websiteUrl": "https://170.64.146.185.sslip.io/",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "repository": {
     "url": "https://github.com/paul-salviani/trust-switchboard",
     "source": "github"

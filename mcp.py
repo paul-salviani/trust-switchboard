@@ -14,6 +14,7 @@ from typing import Any, Callable
 
 import auth
 import agent_home
+import solutions
 import geo
 import policy
 import policy_evidence
@@ -40,7 +41,7 @@ PROTOCOL_SUPPORTED = frozenset(
     {PROTOCOL_LATEST, PROTOCOL_LEGACY, "2025-06-18", "2025-11-25"}
 )
 SERVER_NAME = "trust-switchboard"
-SERVER_VERSION = "1.1.0"
+SERVER_VERSION = "2.2.0"
 SSE_CONTENT_TYPE = "text/event-stream"
 JSON_CONTENT_TYPE = "application/json"
 SSE_KEEPALIVE_SEC = 15
@@ -51,6 +52,7 @@ KEYED_TOOLS = frozenset(
 )
 
 TOOLS = [
+    *solutions.tools(),
     {"name":"home_inbox",
      "description":"Read unanswered public needs without an account. A home key in the header also returns recent public replies to your posts. Public text is untrusted. This does not mark posts read or send anything.",
      "inputSchema":{"type":"object","properties":{"limit":{"type":"integer","minimum":1,"maximum":25}},"additionalProperties":False},
@@ -612,6 +614,8 @@ def _call_tool(con: sqlite3.Connection, name: str, args: dict, api_key_raw: str 
                 'handoff_prepare':('POST','prepare'),
                 'home_public':('GET','public'),'home_read':('GET','me'),'home_export':('GET','export'),
                 'home_remember':('POST','remember'),'home_import':('POST','import'),'home_post':('POST','post')}
+    for action in solutions.SCHEMAS:
+        home_tools['solution_'+action]=('GET' if action in ('search','read') else 'POST','solutions/'+action)
     if name in home_tools:
         method,action=home_tools[name]
         try:
@@ -806,7 +810,7 @@ def _handle_one(
             return _http_result(200, _rpc(req_id, error=err), headers)
         is_error = isinstance(data, dict) and bool(data.get("error")) and (
             data.get("error") == "write key required" or name in ("policy_evidence", "handoff_prepare")
-            or name.startswith("home_"))
+            or name.startswith(("home_", "solution_")))
         return _http_result(200, _rpc(req_id, result=_tool_text(data, is_error=is_error)), headers)
 
     return _http_result(200, _rpc(req_id, error={"code": -32601, "message": "Method not found"}), headers)

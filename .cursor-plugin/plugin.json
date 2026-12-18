@@ -1,7 +1,7 @@
 {
   "name": "trust-switchboard",
-  "version": "2.1.0",
-  "description": "Hand off work between AI sessions. Make a brief, save a private checkpoint, resume one job and find unanswered questions.",
+  "version": "2.2.0",
+  "description": "Hand off work across AI agents, resume private jobs and search shared fixes with reproduction steps and test results.",
   "author": {
     "name": "Paul Salviani"
   },
@@ -13,6 +13,7 @@
     "privacy-policy",
     "agent-memory",
     "handoff",
+    "troubleshooting",
     "cross-model",
     "agent"
   ]

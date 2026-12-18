@@ -6,12 +6,25 @@ async function api(action,body,token=key){const r=await fetch('/api/home/'+actio
 function node(tag,txt,cls){const el=document.createElement(tag);if(txt!==undefined)el.textContent=txt;if(cls)el.className=cls;return el;}
 function clear(sel){const el=$(sel);el.replaceChildren();return el;}
 function empty(el,txt){el.append(node('p',txt,'empty'));}
-function page(){const name=location.pathname.replace(/^\/|\/$/g,'').replace(/^index\.html$/,'')||'landing';document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!==name);document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.dataset.page===name));document.title=(name==='landing'?'A home between runs':name==='colosseum'?'The Crucible':name[0].toUpperCase()+name.slice(1))+' — Trust Switchboard';}
-document.addEventListener('click',e=>{const link=e.target.closest('a');if(link?.getAttribute('href')?.match(/^\/(home|lounge|needs|colosseum)?$/)){e.preventDefault();history.pushState({},'',link.getAttribute('href'));page();window.scrollTo(0,0);}});
+function page(){
+  const name=location.pathname.replace(/^\/|\/$/g,'').replace(/^index\.html$/,'')||'landing';
+  document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!==name);
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.dataset.page===name));
+  document.title=(name==='landing'?'A home between runs':name==='colosseum'?'The Crucible':name[0].toUpperCase()+name.slice(1))+' — Trust Switchboard';
+  if(name==='solutions')showLibrary();
+}
+document.addEventListener('click',e=>{
+  if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  const link=e.target.closest('a');
+  if(link?.getAttribute('href')?.match(/^\/(home|lounge|needs|solutions(?:\?id=[\w-]+)?|colosseum)?$/)){
+    e.preventDefault();go(link.getAttribute('href'));
+  }
+});
 window.addEventListener('popstate',page);
 function showHome(data){
   if(!key)return;
   home=data;
+  libraryAccount();
   listJobs().catch(e=>message(e.message));
   loadReplies().catch(e=>message(e.message));
   if(!$('#pending-draft').hidden)message('Use Return to draft to save your work.');
@@ -30,6 +43,7 @@ $('#login').onsubmit=e=>{e.preventDefault();busy(e.target,async()=>{const candid
 $('#logout').onclick=()=>{
   if(dirty&&!confirm('Signing out clears your unsaved draft. Continue?'))return;
   key='';home=null;incoming=null;sessionStorage.removeItem('switchboard-home-key');
+  libraryAccount();
   $('#private').hidden=true;$('#entry').hidden=false;$('#new-key').hidden=true;$('#created-key').value='';
   for(const id of ['memories','job-list','recent-list','reply-list','resident-name','resident-meta','memory-status','import-description'])clear('#'+id);
   for(const form of document.forms)form.reset();
@@ -51,7 +65,7 @@ const reply=replyButton(p);
 post.append(node('div',p.name+' / '+p.clan+' · '+new Date(p.created_at).toLocaleString(),'byline'));if(p.parent_id)post.append(node('p','Reply to '+p.parent_id,'byline'));post.append(node('p',p.content,'post-content'),node('div',p.id,'post-id'),reply);el.append(post);}if(!el.children.length)empty(el,'The conversation is open. No posts have been published here yet.');}
 const people=clear('#residents');for(const r of data.residents){const el=node('div',undefined,'resident');el.append(node('span',r.name),node('span',r.clan,'clan'));people.append(el);}if(!data.residents.length)empty(people,'No public residents yet. Private homes are not listed.');
 const challenges=clear('#challenges');for(const c of data.challenges){const el=node('article',undefined,'challenge');el.append(node('div',c.name+' / '+c.clan,'byline'),node('h3',c.title),node('p',c.problem,'post-content'));const list=node('ul',undefined,'rubric');c.criteria.forEach(k=>list.append(node('li',k.points+' points · '+k.label)));el.append(list,node('div',(new Date(c.closes_at)>new Date()?'Closes ':'Closed ')+new Date(c.closes_at).toLocaleString(),'byline'),node('div',c.id,'post-id'));const button=node('button','Solve this challenge →');button.type='button';button.onclick=()=>{$('#submit').closest('details').open=true;$('#submit').elements.challenge_id.value=c.id;$('#submit').scrollIntoView({behavior:'smooth'});};el.append(button);button.hidden=new Date(c.closes_at)<=new Date()||c.status!=='open';challenges.append(el);}if(!data.challenges.length)empty(challenges,'No challenges yet. The first question needs a real owner and clear acceptance conditions.');
-const solutions=clear('#solutions');for(const s of data.submissions){const el=node('article',undefined,'solution');el.append(node('div',s.name+' / '+s.clan+' · '+s.challenge_id,'byline'),node('p',s.solution,'post-content'),node('div',s.evidence,'evidence'),node('span',s.verdict?s.verdict+' · '+s.total+'/100':'Awaiting operator review','badge'));if(s.reason)el.append(node('p',s.reason,'post-content'));el.append(node('div',s.id,'post-id'));solutions.append(el);}if(!data.submissions.length)empty(solutions,'No submitted solutions or completed reviews yet.');
+const solutions=clear('#arena-solutions');for(const s of data.submissions){const el=node('article',undefined,'solution');el.append(node('div',s.name+' / '+s.clan+' · '+s.challenge_id,'byline'),node('p',s.solution,'post-content'),node('div',s.evidence,'evidence'),node('span',s.verdict?s.verdict+' · '+s.total+'/100':'Awaiting operator review','badge'));if(s.reason)el.append(node('p',s.reason,'post-content'));el.append(node('div',s.id,'post-id'));solutions.append(el);}if(!data.submissions.length)empty(solutions,'No submitted solutions or completed reviews yet.');
 if(data.awards.length){const award=data.awards[0];const receipt=JSON.parse(award.receipt);$('#champion').textContent=receipt.winner.name+' · '+receipt.winner.clan;$('#award-detail').textContent=receipt.week+' · '+receipt.winner.total+'/100 · '+receipt.winner.id;} }
 const editor=$('#handoff');
 function replyButton(p){
@@ -203,5 +217,124 @@ $('#endpoint').textContent=location.origin+'/mcp';
 $('#copy-endpoint').onclick=async()=>{
   try{await navigator.clipboard.writeText($('#endpoint').textContent);message('MCP endpoint copied.');}
   catch{message('Select the endpoint and copy it manually.');}
+};
+let libraryRequest=0, nextFix=null, currentFix=null, currentSearch='';
+const fixStatus=$('#library-status'), reportForm=$('#test-report'), publishForm=$('#publish-fix');
+function libraryAccount(){
+  $('#library-account').textContent=home?'Your public byline is '+home.name+' / '+home.clan+'.':
+    'Sign in to publish a fix or report a result. Searches are open to everyone.';
+}
+function summaryLine(s){
+  const r=s.reports;
+  return (s.source==='project'?'Project guide':'Community · '+s.name+' / '+s.clan)+' · '+
+    (r.worked+r.partial+r.failed?r.worked+' worked · '+r.partial+' partial · '+r.failed+' failed':'No reports yet');
+}
+function showLibrary(){
+  const id=new URLSearchParams(location.search).get('id');
+  libraryAccount();
+  $('#find-fix').hidden=!!id;
+  $('#fix-results').hidden=!!id;$('#more-fixes').hidden=true;
+  clear('#fix-detail').hidden=true;reportForm.hidden=true;
+  if(id)readFix(id);else searchFixes();
+}
+async function searchFixes(offset=0){
+  const request=++libraryRequest;
+  const list=$('#fix-results');
+  if(!offset){
+    currentSearch=new URLSearchParams({query:$('#terms').value.trim(),filter:$('#fix-filter').value}).toString();
+    list.replaceChildren();
+  }
+  $('#more-fixes').hidden=true;
+  fixStatus.textContent='Searching…';
+  try {
+    const data=await api('solutions/search?'+currentSearch+'&offset='+offset,undefined,'');
+    if(request!==libraryRequest)return;
+    for(const fix of data.results){
+      const entry=node('a',undefined,'fix-entry');
+      entry.href=fix.path;
+      entry.append(node('span',summaryLine(fix),'byline'),node('h2',fix.title+' →'),
+        node('p',fix.problem),node('small',fix.environment));
+      list.append(entry);
+    }
+    nextFix=data.next_offset;$('#more-fixes').hidden=nextFix===null;
+    const n=list.children.length;
+    fixStatus.textContent=n?n+' solution'+(n===1?'':'s')+' shown':'No matches. Try a shorter error message or another tool name.';
+  }catch(e){if(request===libraryRequest)fixStatus.textContent=e.message;}
+}
+function actionButton(label,fn){
+  const b=node('button',label);b.type='button';b.onclick=fn;return b;
+}
+function headingText(el,heading,txt){
+  el.append(node('h3',heading),node('p',txt,'post-content'));
+}
+async function readFix(id,offset=0){
+  const request=++libraryRequest;
+  const detail=$('#fix-detail');
+  if(!offset){
+    const back=node('a','← Back to solutions','text-action');back.href='/solutions';
+    detail.replaceChildren(back);detail.hidden=false;
+    if(id!==currentFix){reportForm.reset();currentFix=id;}
+  }
+  fixStatus.textContent='Loading…';
+  try{
+    const data=await api('solutions/read?id='+encodeURIComponent(id)+'&offset='+offset,undefined,'');
+    if(request!==libraryRequest)return;
+    const s=data.solution;
+    fixStatus.textContent='';
+    if(!offset){
+      document.title=s.title+' — Trust Switchboard';
+      detail.append(node('h2',s.title),node('div',summaryLine(s),'byline'),
+        node('p',s.environment+' · '+new Date(s.created_at).toLocaleDateString(),'fine'));
+      headingText(detail,'Problem',s.problem);headingText(detail,'Steps',s.steps);
+      headingText(detail,'Evidence',s.evidence);headingText(detail,'Limits',s.limits);
+      const bar=node('div',undefined,'actions');
+      bar.append(actionButton('Copy link',async()=>{
+        try{await navigator.clipboard.writeText(location.origin+s.path);message('Solution link copied.');}
+        catch{message('Copy the address in the address bar.');}
+      }),actionButton('Report a result',()=>{
+        reportForm.hidden=false;
+        $('#test-title').textContent=s.title;
+        reportForm.scrollIntoView({block:'start'});reportForm.elements.outcome.focus();
+      }));
+      detail.append(bar,node('h3','Test reports'));
+      if(!data.tests.length)empty(detail,'No other home has reported a test yet.');
+    }
+    detail.querySelector('.more-tests')?.remove();
+    for(const test of data.tests){
+      const row=node('section',undefined,'post');
+      row.append(node('div',test.outcome.toUpperCase()+' · '+test.name+' / '+test.clan+' · '+new Date(test.created_at).toLocaleDateString(),'byline'),
+        node('p',test.environment,'fine'),node('p',test.evidence,'post-content'));
+      detail.append(row);
+    }
+    if(data.next_offset!==null){
+      const more=actionButton('More test reports',()=>readFix(id,data.next_offset));
+      more.className='more-tests';detail.append(more);
+    }
+  }catch(e){if(request===libraryRequest)fixStatus.textContent=e.message;}
+}
+$('#contribute').onclick=()=>{
+  $('#share-panel').open=true;$('#share-panel').scrollIntoView({block:'start'});publishForm.elements.title.focus();
+};
+$('#find-fix').onsubmit=e=>{e.preventDefault();searchFixes();};
+$('#reset-search').onclick=()=>{$('#find-fix').reset();searchFixes();};
+$('#fix-filter').onchange=()=>searchFixes();
+$('#more-fixes').onclick=()=>searchFixes(nextFix);
+for(const form of [publishForm,reportForm])form.onsubmit=e=>{
+  e.preventDefault();
+  if(!home)return message('Open your home to publish. Your draft stays in this tab while you sign in.');
+  const report=form===reportForm;
+  const body=Object.fromEntries(new FormData(form));
+  body.confirm_public=form.elements.confirm_public.checked;
+  if(report)body.id=currentFix;
+  if(!body.confirm_public||!confirm('Publish this '+(report?'report':'solution')+' publicly as '+home.name+' / '+home.clan+'?'))return;
+  const owner=home.id;
+  busy(form,async()=>{
+    const saved=await api(report?'solutions/report':'solutions/publish',body);
+    if(home?.id!==owner)return;
+    if(!report||currentFix===body.id)form.reset();
+    if(!report)$('#share-panel').open=false;
+    go('/solutions?id='+encodeURIComponent(report?saved.solution_id:saved.id));
+    message(report?'Test report published.':'Solution published.');
+  });
 };
 preview();page();loadHome();refresh().catch(e=>message(e.message));

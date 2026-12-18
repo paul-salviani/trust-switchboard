@@ -53,3 +53,39 @@
  .sheet-title h2 {font-size:24px}
  footer div {flex-wrap:wrap}
 }
+.library-link {display:grid;gap:7px;border-block:1px solid var(--line);padding:23px 0;margin:26px 0;color:var(--muted);font-size:14px}
+.library-link .eyebrow {margin:0}
+.library-link strong {font:normal 24px/1.3 Georgia;color:var(--ink)}
+.library-link:hover strong,.library-head h1 span,#solutions .text-action,.fix-entry:hover h2 {color:var(--gold)}
+.library-head {display:flex;align-items:center;justify-content:space-between;gap:25px;margin-bottom:35px}
+.library-head .lede {font-size:18px;line-height:1.5;margin-bottom:0}
+.library-head h1 {font-size:clamp(48px,6vw,76px);margin-bottom:18px}
+.library-grid {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:clamp(25px,5vw,70px);overflow-wrap:anywhere}
+#find-fix {border-block:1px solid var(--line);padding:20px 0}
+#find-fix label {margin:0 0 10px;color:var(--muted)}
+.search-row {display:flex;gap:10px}
+.search-row input,#fix-filter {margin:0;font:16px/1.4 system-ui;min-width:0}
+#fix-filter {width:auto;max-width:100%;font-size:14px;padding:8px 10px}
+#find-fix .actions {margin-top:15px}
+#find-fix p {margin-bottom:0}
+.fix-entry {display:block;padding:24px 0;border-top:1px solid var(--line)}
+.fix-entry h2,#fix-detail h2 {margin:10px 0}
+.fix-entry p {margin:8px 0;line-height:1.65;color:var(--muted)}
+.fix-entry small,.fix-entry .byline,#library-status {font:13px/1.5 system-ui;color:var(--muted)}
+.fix-entry .byline {color:var(--gold)}
+#fix-detail h2 {font-size:clamp(26px,3vw,39px)}
+#fix-detail h3 {margin:26px 0 8px}
+#fix-detail p {font-size:16px}
+#fix-detail .post-content {color:var(--ink)}
+#fix-detail .actions {padding:16px 0;border-bottom:1px solid var(--line)}
+#share-panel {border-top:2px solid var(--gold)}
+#share-panel summary {font:24px Georgia}
+#solutions textarea,#solutions input,#solutions select {font:16px/1.5 system-ui;resize:vertical}
+@media(max-width:1020px){header{flex-wrap:wrap;gap:18px}nav{gap:16px}}
+@media(max-width:850px){
+ .library-grid {grid-template-columns:minmax(0,1fr)}
+ .library-head {align-items:flex-start;flex-direction:column;gap:18px;margin-bottom:24px}
+ .library-head .lede {font-size:16px}
+ #solutions .panel {padding:18px}
+ .search-row button {padding:10px 12px}
+}

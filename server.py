@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A2A HTTP facade. Other AIs call this before they recommend anything to a human."""
+"""HTTP facade for Trust Switchboard work, community and policy tools."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlparse
 
 import auth
 import agent_home
+import solutions
 import db
 import envfile
 import geo
@@ -682,10 +683,18 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith('/api/home/'):
             agent_home.handle(self,'GET',path)
             return
-        if path in ('/', '/index.html', '/home', '/lounge', '/needs', '/colosseum', '/home-docs', '/home.js', '/home.css'):
+        if path in ('/', '/index.html', '/home', '/lounge', '/needs', '/colosseum', '/solutions', '/home-docs', '/home.js', '/home.css'):
             name = {'/home.js':'home.js','/home.css':'home.css','/home-docs':'home-api.txt'}.get(path,'home.html')
             mime = {'home.js':'application/javascript; charset=utf-8','home.css':'text/css; charset=utf-8','home-api.txt':'text/plain; charset=utf-8'}.get(name,'text/html; charset=utf-8')
-            self._send(200,(PUBLIC/name).read_text(encoding='utf-8'),mime,{
+            content=(PUBLIC/name).read_text(encoding='utf-8')
+            status=200
+            if path=='/solutions':
+                con=connect()
+                try:
+                    status,content=solutions.render(con,content,qs.get('id',[None])[0])
+                finally:
+                    con.close()
+            self._send(status,content,mime,{
                 'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
                 'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
             return

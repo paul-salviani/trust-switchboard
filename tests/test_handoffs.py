@@ -36,12 +36,14 @@ class Handoffs(unittest.TestCase):
         return json.loads(r['content'][0]['text'])
 
     def test_no_registration_or_write(self):
+        before = self.db.total_changes
         result = self.tool('handoff_prepare', **self.task)
         self.assertEqual(result, self.call('prepare', **self.task))
         self.assertFalse(result['stored'])
         self.assertIn('Checked plain text', result['brief'])
         self.assertEqual(result['missing'], ['tried', 'constraints', 'done_when'])
-        self.assertEqual(self.db.total_changes, 0)
+        self.assertEqual(self.db.total_changes, before)
+        self.assertEqual(self.db.execute('SELECT count(*) FROM home_residents').fetchone()[0], 0)
         self.bridge.assert_not_called()
 
     def test_schema_and_invalid_fields(self):
